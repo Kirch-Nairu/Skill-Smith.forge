@@ -14,17 +14,30 @@ jobs:
       matrix:
         python: ['3.11', '3.13']
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
-      - name: Verify exact candidate
+      - name: Fetch and verify exact candidate
         env:
           EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_REF: ${{ github.ref }}
+        shell: bash
         run: |
-          actual="$(git rev-parse HEAD)"
-          printf 'Expected candidate: %s\nChecked out candidate: %s\n' "$EXPECTED_SHA" "$actual"
+          set -euo pipefail
+          case "$EXPECTED_SHA" in
+            *[!0-9a-f]*) echo "Invalid candidate SHA"; exit 1 ;;
+          esac
+          case "${#EXPECTED_SHA}" in
+            40) algorithm=sha1 ;;
+            64) algorithm=sha256 ;;
+            *) echo "Unsupported candidate hash length"; exit 1 ;;
+          esac
+          test "$EXPECTED_REF" = refs/heads/forge/skill-smith
+          git init --object-format="$algorithm" .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin "$EXPECTED_REF"
+          actual="$(git rev-parse FETCH_HEAD)"
+          printf 'Expected candidate: %s\nFetched candidate: %s\n' "$EXPECTED_SHA" "$actual"
           test "$actual" = "$EXPECTED_SHA"
+          git checkout --detach "$actual"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}

@@ -1,4 +1,33 @@
-# Kirion Skill Smith
+<div align="center">
+
+# KIRION / SKILL SMITH
+
+**FORGE ARSENAL · DISPOSABLE MISSION ENGINEERING**
+
+*Forge only what the mission demands. Bind it to authority. Retire it when the work ends.*
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-stdio-171717?style=for-the-badge)
+![Agent Skills](https://img.shields.io/badge/Agent_Skills-SKILL.md-805AD5?style=for-the-badge)
+![Forge](https://img.shields.io/badge/OperationForge-Supervised-B45309?style=for-the-badge)
+
+![Scope](https://img.shields.io/badge/Scope-Single_Mission-475569?style=flat-square)
+![Storage](https://img.shields.io/badge/Storage-Temporary-475569?style=flat-square)
+![Authority](https://img.shields.io/badge/Authority-External-475569?style=flat-square)
+![Tools](https://img.shields.io/badge/MCP_Tools-5-2563EB?style=flat-square)
+![Status](https://img.shields.io/badge/Release-Source_Candidate-EAB308?style=flat-square)
+![Deployment](https://img.shields.io/badge/Deployment-Not_Hosted-64748B?style=flat-square)
+![Promotion](https://img.shields.io/badge/Promotion-Manual-64748B?style=flat-square)
+
+[Architecture](#mission-lifecycle) · [Tools](#mcp-tools) · [Local use](#local-use) · [Authority](#storage-and-authority) · [Provenance](PROVENANCE.md)
+
+</div>
+
+---
+
+> **THE SMITH'S DOCTRINE** — Reuse before invention. Evidence before acceptance. Authority before execution. Retirement before promotion.
+
+## Mission profile
 
 A supervised, disposable mission-skill authoring tool extracted from the Kirion Forge methodology. It creates temporary Agent Skills for source-specific tasks that existing procedures cannot adequately cover.
 
@@ -8,6 +37,29 @@ A supervised, disposable mission-skill authoring tool extracted from the Kirion 
 - Produces a SKILL.md containing the task identity, source binding, authority reference, owned scope, procedure, acceptance requirements, evidence, stop conditions and expiry.
 - Keeps all generated artifacts in a process-local temporary directory and provides explicit retirement.
 - Separates reported evidence from independent acceptance. It grants no engineering authority and does not run the generated procedure.
+
+
+## Mission lifecycle
+
+```mermaid
+flowchart TD
+    A[Mission arrives] --> B{Existing skill adequate?}
+    B -->|Yes| C[Reuse or direct engineering]
+    B -->|No| D[Host establishes scope and source binding]
+    D --> E[Materialize temporary capsule]
+    E --> F[Authorized external execution]
+    F --> G[Record reported evidence]
+    G --> H[Retire capsule]
+    E --> I[Expiry checked on subsequent calls]
+    I --> H
+```
+
+The Smith authors the mission instrument; it does not execute the mission, authenticate its operator, or grant acceptance.
+
+## Qualification record
+
+[Historical qualification run](https://github.com/Kirch-Nairu/Skill-Smith.forge/actions/runs/48996918745) — inspect the exact run SHA and results in GitHub Actions. Runtime qualification is distinct from host installation, independent acceptance and release approval.
+
 
 ## Package layout
 

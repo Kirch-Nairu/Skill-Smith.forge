@@ -28,21 +28,21 @@ A supervised, disposable mission-skill authoring tool extracted from the Kirion 
 | record_evidence | Attach reported evidence without awarding acceptance. |
 | retire_capsule | Remove an owned temporary capsule directory. |
 
-The host must supply actual project information obtained through authorized routes. Neither the server nor its input fields authenticate a GitHub actor, verify a source revision, or independently assess the value of a new skill. An UNVERIFIED source binding is planning-only. The bundled SKILL.md explains how the agent must handle these boundaries.
+The host must supply actual project information obtained through authorized routes, including the exact repository, branch, SHA, task owner and authority reference. Unknown branch, SHA, owner or authority must be marked UNVERIFIED; unknown repository identity blocks capsule creation. Neither the server nor its input fields authenticate a GitHub actor, verify a source revision, or independently assess the value of a new skill. All supplied source and authority bindings remain unverified by the server; external verification is required before any execution. An UNVERIFIED binding is planning-only. The bundled SKILL.md explains how the agent must handle these boundaries.
 
 ## Local use
 
 Requires Python 3.11+ and the declared MCP Python SDK v1 dependency. In the Python environment used by the local MCP client, install dependencies explicitly:
 
-    python -m pip install "mcp>=1.12,<2"
+    python -m pip install .
 
 To use the server directly, configure an MCP client to invoke python with the absolute path to server.py over stdio. The packaged mcp.json uses the plugin-root placeholder and requires a host that supports local execution and that placeholder. No server is deployed, and no dependencies are bundled or silently installed.
 
-The skill can also be read directly as portable Markdown by any compatible agent host. A browser-only ChatGPT conversation cannot launch this local process merely by reading this repository. No hosted endpoint, public plugin listing, or account installation is supplied.
+The skill can also be read directly as portable Markdown by any compatible agent host. A browser-only ChatGPT conversation cannot launch this local process merely by reading this repository. No hosted endpoint, public plugin listing, or account installation is supplied. Local MCP submissions may require separate host approval and packaged dependencies; this repository is source only, not a ready-to-submit distributable.
 
 ## Storage and authority
 
-Generated capsules are stored under an OS temporary directory allocated per process. Default lifetime is 120 minutes; maximum is 24 hours. Expired capsules are removed on subsequent tool calls, not by a background scheduler. Normal server shutdown attempts cleanup; abnormal termination may leave temporary files. Explicit retirement is the normal closeout. Do not enter credentials or restricted material.
+Generated capsules are stored under an OS temporary directory allocated per process. The directory layout is a unique capsule ID containing a skill directory whose name matches its SKILL.md frontmatter. Default lifetime is 120 minutes; maximum is 24 hours. Elapsed lifetime uses a monotonic clock; the UTC expiry is informational. Expired capsules are removed on subsequent tool calls, not by a background scheduler. Normal server shutdown attempts cleanup; abnormal termination may leave temporary files. Explicit retirement is the normal closeout. Use a dedicated server process for a single trusted host context; no multi-user isolation or access authentication is provided. Do not enter credentials or restricted material. The local file is an exported snapshot of the server's in-memory record; manual edits do not update that record. No tamper-resistance against other local processes is claimed.
 
 There are no Git writes, shell execution tools, network fetches, deployment tools, persistent registries, global installation hooks, autonomous orchestration or promotion tools in this server. Actual project authority and live Git state must be established externally. Any separately authorized repository commit of a capsule is outside this package.
 

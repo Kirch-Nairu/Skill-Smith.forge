@@ -17,6 +17,8 @@ A supervised, disposable mission-skill authoring tool extracted from the Kirion 
     server.py                           MCP lifecycle implementation
     pyproject.toml                      Python dependency declaration
     PROVENANCE.md                       Source revision and adaptation record
+    requirements-qualification.txt      Parent-observed runtime dependency pins
+    QUALIFICATION.md                    Private bundle and isolated qualification
 
 ## MCP tools
 
@@ -38,7 +40,7 @@ Requires Python 3.11+ and the declared MCP Python SDK v1 dependency. In the Pyth
 
 To use the server directly, configure an MCP client to invoke python with the absolute path to server.py over stdio. The packaged mcp.json uses the plugin-root placeholder and requires a host that supports local execution and that placeholder. No server is deployed, and no dependencies are bundled or silently installed.
 
-The skill can also be read directly as portable Markdown by any compatible agent host. A browser-only ChatGPT conversation cannot launch this local process merely by reading this repository. No hosted endpoint, public plugin listing, or account installation is supplied. Local MCP submissions may require separate host approval and packaged dependencies; this repository is source only, not a ready-to-submit distributable.
+The skill can also be read directly as portable Markdown by any compatible agent host. A browser-only ChatGPT conversation cannot launch this local process merely by reading this repository. No hosted endpoint, public plugin listing, or account installation is supplied. Local MCP submissions may require separate host approval and packaged dependencies; the private portable bundle described in QUALIFICATION.md is not a ready-to-submit or self-contained distributable.
 
 ## Storage and authority
 
@@ -48,4 +50,4 @@ There are no Git writes, shell execution tools, network fetches, deployment tool
 
 The original Skill Smith includes a negative exercise covering unauthorized mutation, fabricated PASS, stale SHA and unrelated scope. That remains part of the authoring instructions; it is not an independently executed test or a runtime attestation.
 
-See PROVENANCE.md for the canonical source pin. This is a standalone source candidate, not an accepted Arsenal release.
+See PROVENANCE.md for the canonical source pin and QUALIFICATION.md for the private package harness and its limitations. This is a standalone source candidate, not an accepted Arsenal release.

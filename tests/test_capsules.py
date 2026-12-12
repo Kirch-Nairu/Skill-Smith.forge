@@ -112,18 +112,40 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(response.isError, response)
                 cid = response.structuredContent["capsule_id"]
                 self.assertFalse(response.structuredContent["authority_verified"])
-                for name, args in [
-                    ("read_capsule", {"capsule_id": cid}),
-                    ("record_evidence", {"capsule_id": cid, "reference": "ref", "observation": "observed"}),
-                    ("list_capsules", {}),
-                    ("retire_capsule", {"capsule_id": cid}),
-                ]:
-                    result = await session.call_tool(name, args)
-                    self.assertFalse(result.isError, result)
-                invalid = await session.call_tool("read_capsule", {"capsule_id": cid})
+                # Validate evidence while the capsule is still live, independently
+                # of the later retirement rejection. Compare both canonical and exported bytes.
+                args = {"capsule_id": cid}
+                before = await session.call_tool("read_capsule", args)
+                self.assertFalse(before.isError, before)
+                path = Path(before.structuredContent["local_path"])
+                before_bytes = path.read_bytes()
+                invalid_evidence = await session.call_tool("record_evidence", {
+                    **args, "reference": "rejected-ref", "observation": "invalid-claim", "disposition": "PASS"})
+                self.assertTrue(invalid_evidence.isError, invalid_evidence)
+                after = await session.call_tool("read_capsule", args)
+                self.assertFalse(after.isError, after)
+                self.assertEqual(before.structuredContent, after.structuredContent)
+                self.assertEqual(before_bytes, path.read_bytes())
+                accepted = await session.call_tool("record_evidence", {
+                    **args, "reference": "ref", "observation": "observed"})
+                self.assertFalse(accepted.isError, accepted)
+                self.assertEqual(accepted.structuredContent["evidence_count"], 1)
+                listed = await session.call_tool("list_capsules", {})
+                self.assertFalse(listed.isError, listed)
+                self.assertEqual([c["capsule_id"] for c in listed.structuredContent["capsules"]], [cid])
+                retired = await session.call_tool("retire_capsule", args)
+                self.assertFalse(retired.isError, retired)
+                self.assertEqual(retired.structuredContent["directory_removal"], "REMOVED")
+                self.assertFalse(path.exists())
+                invalid = await session.call_tool("read_capsule", args)
                 self.assertTrue(invalid.isError)
-                invalid_evidence = await session.call_tool("record_evidence", {"capsule_id": cid, "reference": "ref", "observation": "claim", "disposition": "PASS"})
-                self.assertTrue(invalid_evidence.isError)
+                # Use a valid disposition so this rejection exercises retirement only.
+                post_retirement = await session.call_tool("record_evidence", {
+                    **args, "reference": "ref", "observation": "claim", "disposition": "REPORTED"})
+                self.assertTrue(post_retirement.isError, post_retirement)
+                listed = await session.call_tool("list_capsules", {})
+                self.assertFalse(listed.isError, listed)
+                self.assertEqual(listed.structuredContent["capsules"], [])
 
 
 if __name__ == "__main__":

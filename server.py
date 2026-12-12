@@ -94,7 +94,7 @@ def render(record: dict[str, Any]) -> str:
         "Retire after use. No installation, cross-session survival or automatic promotion is implied.",
         "", "## Evidence (caller-reported, not independently verified)",
         quoted(record["evidence"]),
-        "Evidence status: " + ("CALLER_REPORTED_ONLY" if record["evidence"] else "NOT_RUN / NO EVIDENCE RECORDED"),
+        "Evidence status: " + ("CALLER_REPORTED_ONLY" if record["evidence"] else "UNKNOWN / NO EVIDENCE RECORDED"),
         "", "## Acceptance",
         "Do not fabricate PASS or independent acceptance. Report UNKNOWN, NOT_RUN or BLOCKED when appropriate.",
         "Only the separately authorized Engineer/reviewer can accept a mission. A successful creation response proves only that a local capsule was written.",
@@ -112,20 +112,22 @@ def write_capsule(record: dict[str, Any]) -> str:
     return content
 
 
-def retire_locked(capsule_id: str) -> bool:
+def retire_locked(capsule_id: str) -> Literal["REMOVED", "ALREADY_ABSENT", "UNKNOWN_CAPSULE"]:
     record = capsules.get(capsule_id)
     if record is None:
-        return False
+        return "UNKNOWN_CAPSULE"
     # Only remove directories allocated by this server, never caller paths.
     folder = root / capsule_id
     try:
         shutil.rmtree(folder)
+        removal = "REMOVED"
     except FileNotFoundError:
         # A missing owned directory is already absent. Other filesystem errors propagate.
         if folder.exists():
             raise
+        removal = "ALREADY_ABSENT"
     del capsules[capsule_id]
-    return True
+    return removal
 
 
 def sweep_locked() -> None:
@@ -216,7 +218,7 @@ def create_capsule(
         "owned_scope": clean_items(owned_scope, "owned scope"),
         "allowed_actions": clean_items(allowed_actions, "allowed actions"),
         "forbidden_actions": clean_items(forbidden_actions, "forbidden actions"),
-        "existing_skills_considered": clean_items(existing_skills_considered, "existing skills considered"),
+        "existing_skills_considered": clean_items(existing_skills_considered, "existing skills considered", minimum=0),
         "capability_gap": clean_text(capability_gap, "capability gap"),
         "coordination_benefit": clean_text(coordination_benefit, "coordination benefit"),
         "sourced_procedure": steps,
@@ -270,7 +272,7 @@ def read_capsule(capsule_id: str) -> dict[str, Any]:
             "capsule_id": capsule_id,
             "expires_at": record["expires_at"].isoformat(),
             "markdown": render(record),
-            "local_path": str(record["path"]),
+            "local_path": str(record["path"]) if record["path"].is_file() else None,
             "authority_verified": False,
         }
 
@@ -330,12 +332,12 @@ def record_evidence(
 def retire_capsule(capsule_id: str) -> dict[str, Any]:
     """Remove this server's own temporary mission directory. Never delete arbitrary paths."""
     with lock:
-        sweep_locked()
-        removed = retire_locked(capsule_id)
+        removal = retire_locked(capsule_id)
         return {
-            "status": "RETIRED" if removed else "NOT_PRESENT_IN_CURRENT_PROCESS",
+            "status": "RETIRED" if removal != "UNKNOWN_CAPSULE" else "NOT_PRESENT_IN_CURRENT_PROCESS",
             "capsule_id": capsule_id,
-            "directory_removed_by_this_call": removed,
+            "directory_removal": removal,
+            "directory_removed_by_this_call": removal == "REMOVED",
             "promotion": "NONE",
         }
 

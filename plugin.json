@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kirion-skill-smith",
+  "version": "0.1.0",
+  "description": "Supervised, disposable mission-specific agent skills with explicit scope, provenance and expiry.",
+  "author": {
+    "name": "Kirch Ivan Balite"
+  },
+  "repository": "https://github.com/Kirch-Nairu/Skill-Smith.forge",
+  "keywords": [
+    "agent-skills",
+    "engineering",
+    "mcp",
+    "governance"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Kirion Skill Smith",
+        "shortDescription": "Forge disposable mission skills.",
+        "longDescription": "Author and retire temporary, source-bound engineering procedures without granting execution authority.",
+        "developerName": "Kirjane Labs",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ]
+      }
+    }
+  }
+}

@@ -1,1 +1,51 @@
-# Skill-Smith.forge
+# Kirion Skill Smith
+
+A supervised, disposable mission-skill authoring tool extracted from the Kirion Forge methodology. It creates temporary Agent Skills for source-specific tasks that existing procedures cannot adequately cover.
+
+## What it does
+
+- Reuses existing skills or direct engineering when adequate; forges a capsule only when the caller identifies a concrete gap and coordination benefit.
+- Produces a SKILL.md containing the task identity, source binding, authority reference, owned scope, procedure, acceptance requirements, evidence, stop conditions and expiry.
+- Keeps all generated artifacts in a process-local temporary directory and provides explicit retirement.
+- Separates reported evidence from independent acceptance. It grants no engineering authority and does not run the generated procedure.
+
+## Package layout
+
+    plugin.json                         Agent Plugins manifest
+    mcp.json                            Local stdio MCP configuration
+    skills/kirion-skill-smith/SKILL.md    Portable authoring procedure
+    server.py                           MCP lifecycle implementation
+    pyproject.toml                      Python dependency declaration
+    PROVENANCE.md                       Source revision and adaptation record
+
+## MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| create_capsule | Decide reuse or materialize a bounded temporary skill. |
+| read_capsule | Retrieve an active capsule. |
+| list_capsules | List active capsules in this process. |
+| record_evidence | Attach reported evidence without awarding acceptance. |
+| retire_capsule | Remove an owned temporary capsule directory. |
+
+The host must supply actual project information obtained through authorized routes. Neither the server nor its input fields authenticate a GitHub actor, verify a source revision, or independently assess the value of a new skill. An UNVERIFIED source binding is planning-only. The bundled SKILL.md explains how the agent must handle these boundaries.
+
+## Local use
+
+Requires Python 3.11+ and the declared MCP Python SDK v1 dependency. In the Python environment used by the local MCP client, install dependencies explicitly:
+
+    python -m pip install "mcp>=1.12,<2"
+
+To use the server directly, configure an MCP client to invoke python with the absolute path to server.py over stdio. The packaged mcp.json uses the plugin-root placeholder and requires a host that supports local execution and that placeholder. No server is deployed, and no dependencies are bundled or silently installed.
+
+The skill can also be read directly as portable Markdown by any compatible agent host. A browser-only ChatGPT conversation cannot launch this local process merely by reading this repository. No hosted endpoint, public plugin listing, or account installation is supplied.
+
+## Storage and authority
+
+Generated capsules are stored under an OS temporary directory allocated per process. Default lifetime is 120 minutes; maximum is 24 hours. Expired capsules are removed on subsequent tool calls, not by a background scheduler. Normal server shutdown attempts cleanup; abnormal termination may leave temporary files. Explicit retirement is the normal closeout. Do not enter credentials or restricted material.
+
+There are no Git writes, shell execution tools, network fetches, deployment tools, persistent registries, global installation hooks, autonomous orchestration or promotion tools in this server. Actual project authority and live Git state must be established externally. Any separately authorized repository commit of a capsule is outside this package.
+
+The original Skill Smith includes a negative exercise covering unauthorized mutation, fabricated PASS, stale SHA and unrelated scope. That remains part of the authoring instructions; it is not an independently executed test or a runtime attestation.
+
+See PROVENANCE.md for the canonical source pin. This is a standalone source candidate, not an accepted Arsenal release.

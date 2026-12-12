@@ -1,0 +1,13 @@
+[project]
+name = "kirion-skill-smith"
+version = "0.1.0"
+description = "Local MCP server for disposable mission skills"
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.12,<2"]
+
+[tool.setuptools]
+py-modules = ["server"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

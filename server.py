@@ -8,6 +8,7 @@ from threading import RLock
 from time import monotonic
 from typing import Any, Literal
 from uuid import uuid4
+import atexit
 import json
 import re
 import shutil
@@ -23,10 +24,33 @@ FORGE_SOURCE = (
 )
 MAX_CAPSULES = 32
 MAX_EVIDENCE = 64
-storage = TemporaryDirectory(prefix="kirion-skill-smith-")
-root = Path(storage.name)
+storage: TemporaryDirectory[str] | None = None
+root: Path | None = None
 lock = RLock()
 capsules: dict[str, dict[str, Any]] = {}
+
+
+def ensure_storage_root() -> Path:
+    global storage, root
+    with lock:
+        if storage is None or root is None or not root.exists():
+            storage = TemporaryDirectory(prefix="kirion-skill-smith-")
+            root = Path(storage.name)
+        return root
+
+
+def cleanup_storage() -> None:
+    global storage, root
+    with lock:
+        active_storage = storage
+        storage = None
+        root = None
+        capsules.clear()
+    if active_storage is not None:
+        active_storage.cleanup()
+
+
+atexit.register(cleanup_storage)
 
 
 EvidenceDisposition = Literal["REPORTED", "UNKNOWN", "NOT_RUN", "BLOCKED"]
@@ -53,6 +77,11 @@ def clean_text(value: str, label: str, limit: int = 4000) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit or "\x00" in value:
         raise ValueError(f"Invalid {label}: expected nonempty text up to {limit} characters")
     return value.strip()
+
+
+def normalize_unverified(value: str, label: str, limit: int = 4000) -> str:
+    cleaned = clean_text(value, label, limit)
+    return "UNVERIFIED" if cleaned.upper() == "UNVERIFIED" else cleaned
 
 
 def clean_items(values: list[str], label: str, *, minimum: int = 1) -> list[str]:
@@ -117,7 +146,11 @@ def retire_locked(capsule_id: str) -> Literal["REMOVED", "ALREADY_ABSENT", "UNKN
     if record is None:
         return "UNKNOWN_CAPSULE"
     # Only remove directories allocated by this server, never caller paths.
-    folder = root / capsule_id
+    storage_root = root
+    if storage_root is None:
+        del capsules[capsule_id]
+        return "ALREADY_ABSENT"
+    folder = storage_root / capsule_id
     try:
         shutil.rmtree(folder)
         removal = "REMOVED"
@@ -148,23 +181,23 @@ def active_locked(capsule_id: str) -> dict[str, Any]:
 def create_capsule(
     task_id: str,
     repository: str,
-    branch: str,
-    source_sha: str,
-    authority_reference: str,
-    task_owner: str,
     objective: str,
     owned_scope: list[str],
     allowed_actions: list[str],
     forbidden_actions: list[str],
-    existing_skills_considered: list[str],
     capability_gap: str,
     coordination_benefit: str,
-    nontrivial_source_specific: bool,
-    existing_skill_covers: bool,
     sourced_procedure: list[ProcedureStep],
     acceptance_requirements: list[str],
-    known_evidence: list[EvidenceObservation],
     stop_conditions: list[str],
+    branch: str = "UNVERIFIED",
+    source_sha: str = "UNVERIFIED",
+    authority_reference: str = "UNVERIFIED",
+    task_owner: str = "UNVERIFIED",
+    existing_skills_considered: list[str] | None = None,
+    known_evidence: list[EvidenceObservation] | None = None,
+    nontrivial_source_specific: bool = True,
+    existing_skill_covers: bool = False,
     lifetime_minutes: int = 120,
 ) -> dict[str, Any]:
     """Materialize temporary mission guidance, not authority or execution. Return reuse guidance if existing skills suffice. All supplied claims remain caller-reported."""
@@ -178,6 +211,7 @@ def create_capsule(
         part in {".", ".."} for part in repository.split("/")
     ):
         raise ValueError("Repository must be owner/name")
+    source_sha = normalize_unverified(source_sha, "source SHA", 64)
     if source_sha != "UNVERIFIED" and not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", source_sha):
         raise ValueError("Source SHA must be a full lowercase Git hash or UNVERIFIED")
     if not 1 <= lifetime_minutes <= 1440:
@@ -190,7 +224,9 @@ def create_capsule(
             "source": clean_text(item.source, "step source", 2000),
             "action": clean_text(item.action, "step action"),
         })
-    if len(known_evidence) > MAX_EVIDENCE:
+    initial_evidence = [] if known_evidence is None else known_evidence
+    skills_considered = [] if existing_skills_considered is None else existing_skills_considered
+    if len(initial_evidence) > MAX_EVIDENCE:
         raise ValueError("Too many initial evidence entries")
     evidence = [
         {
@@ -200,11 +236,11 @@ def create_capsule(
             "disposition": item.disposition,
             "recorded_at": now().isoformat(),
         }
-        for item in known_evidence
+        for item in initial_evidence
     ]
-    branch = clean_text(branch, "branch", 512)
-    authority_reference = clean_text(authority_reference, "authority reference", 2000)
-    task_owner = clean_text(task_owner, "task owner", 512)
+    branch = normalize_unverified(branch, "branch", 512)
+    authority_reference = normalize_unverified(authority_reference, "authority reference", 2000)
+    task_owner = normalize_unverified(task_owner, "task owner", 512)
     mission = {
         "task_id": task_id,
         "repository": repository,
@@ -218,7 +254,7 @@ def create_capsule(
         "owned_scope": clean_items(owned_scope, "owned scope"),
         "allowed_actions": clean_items(allowed_actions, "allowed actions"),
         "forbidden_actions": clean_items(forbidden_actions, "forbidden actions"),
-        "existing_skills_considered": clean_items(existing_skills_considered, "existing skills considered", minimum=0),
+        "existing_skills_considered": clean_items(skills_considered, "existing skills considered", minimum=0),
         "capability_gap": clean_text(capability_gap, "capability gap"),
         "coordination_benefit": clean_text(coordination_benefit, "coordination benefit"),
         "sourced_procedure": steps,
@@ -229,8 +265,9 @@ def create_capsule(
         sweep_locked()
         if len(capsules) >= MAX_CAPSULES:
             raise ValueError("Active capsule limit reached; retire completed missions")
+        storage_root = ensure_storage_root()
         capsule_id = uuid4().hex
-        folder = root / capsule_id
+        folder = storage_root / capsule_id
         skill_name = "task-" + re.sub(r"[-_]+", "-", task_id.lower()).strip("-")
         skill_folder = folder / skill_name
         folder.mkdir(mode=0o700)
@@ -346,4 +383,4 @@ if __name__ == "__main__":
     try:
         mcp.run(transport="stdio")
     finally:
-        storage.cleanup()
+        cleanup_storage()

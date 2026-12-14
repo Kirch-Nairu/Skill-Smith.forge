@@ -23,7 +23,7 @@ sha256sum "$scratch/skill-smith-private.zip"
 
 The version pins were read from the actual successful parent run [48996918745](https://github.com/Kirch-Nairu/Skill-Smith.forge/actions/runs/48996918745), jobs 150704212612 (3.11.18) and 150704212392 (3.13.18). Both had MCP 1.30.0 and Pydantic 2.14.4. This is version reproducibility for the observed runtime distributions, not a hash-locked supply chain, frozen build backend, interpreter patch pin, offline install, or guarantee for other platforms. The original project's dependency ranges remain unchanged. The candidate needs its own results.
 
-The archive harness checks the exact inventory, relocates the package into a directory containing spaces, reads the extracted manifests, resolves `${PLUGIN_ROOT}` for the stdio command, verifies the declared Python command against the disposable interpreter, and exercises actual SDK stdio using the extracted server. This does not install the plugin into an intended consumer. It does not claim full schema validation, host-specific discovery, or policy compliance.
+The archive harness checks the exact inventory, relocates the package into a directory containing spaces, reads the extracted manifests (`mcp.json` and `mcp_config.json`), resolves `${PLUGIN_ROOT}` for the stdio command, verifies the declared Python command against the disposable interpreter, and exercises actual SDK stdio using the extracted server. This does not install the plugin into an intended consumer. It does not claim full schema validation, host-specific discovery, or policy compliance.
 
 ## Intended consumer and negative exercise
 

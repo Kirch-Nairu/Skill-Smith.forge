@@ -11,9 +11,10 @@ A supervised, disposable mission-skill authoring tool extracted from the Kirion 
 
 ## Package layout
 
-    plugin.json                         Agent Plugins manifest
-    mcp.json                            Local stdio MCP configuration
-    skills/kirion-skill-smith/SKILL.md    Portable authoring procedure
+    plugin.json                         Agent Plugins / Antigravity manifest
+    mcp.json                            Local stdio MCP configuration (Agent Plugins)
+    mcp_config.json                     Local stdio MCP configuration (Antigravity)
+    skills/kirion-skill-smith/SKILL.md  Portable authoring procedure
     server.py                           MCP lifecycle implementation
     pyproject.toml                      Python dependency declaration
     PROVENANCE.md                       Source revision and adaptation record
@@ -38,13 +39,13 @@ Requires Python 3.11+ and the declared MCP Python SDK v1 dependency. In the Pyth
 
     python -m pip install .
 
-To use the server directly, configure an MCP client to invoke python with the absolute path to server.py over stdio. The packaged mcp.json uses the plugin-root placeholder and requires a host that supports local execution and that placeholder. No server is deployed, and no dependencies are bundled or silently installed.
+To use the server directly, configure an MCP client to invoke python with the absolute path to server.py over stdio. The packaged mcp.json (Agent Plugins) and mcp_config.json (Antigravity) both use the `${PLUGIN_ROOT}` placeholder and require a host that supports local execution and that placeholder. No server is deployed, and no dependencies are bundled or silently installed.
 
 The skill can also be read directly as portable Markdown by any compatible agent host. A browser-only ChatGPT conversation cannot launch this local process merely by reading this repository. No hosted endpoint, public plugin listing, or account installation is supplied. Local MCP submissions may require separate host approval and packaged dependencies; the private portable bundle described in QUALIFICATION.md is not a ready-to-submit or self-contained distributable.
 
 ## Storage and authority
 
-Generated capsules are stored under an OS temporary directory allocated per process. The directory layout is a unique capsule ID containing a skill directory whose name matches its SKILL.md frontmatter. Default lifetime is 120 minutes; maximum is 24 hours. Elapsed lifetime uses a monotonic clock; the UTC expiry is informational. Expired capsules are removed on subsequent create, read, list or evidence-recording calls, not by a background scheduler. Normal server shutdown attempts cleanup; abnormal termination may leave temporary files. Explicit retirement is the normal closeout. Retirement distinguishes removal, an already absent directory, and an unknown capsule. Filesystem cleanup errors surface to the caller and may prevent other tool calls until cleanup succeeds; there is no guarantee of deletion on failure. Use a dedicated server process for a single trusted host context; no multi-user isolation or access authentication is provided. Do not enter credentials or restricted material. The local file is an exported snapshot of the server's in-memory record; manual edits do not update that record. read_capsule returns the canonical in-memory rendering and a local path only if the exported file exists. A missing evidence record means UNKNOWN, not proof that work was never run. No tamper-resistance against other local processes is claimed.
+Generated capsules are stored under an OS temporary directory allocated lazily on first capsule creation (not on bare module import). On POSIX hosts directories are created with mode `0700`; on Windows, POSIX permission modes are ignored and directories inherit user-profile temporary-directory ACLs. The directory layout is a unique capsule ID containing a skill directory whose name matches its SKILL.md frontmatter. Unknown `branch`, `source_sha`, `authority_reference`, and `task_owner` parameters default fail-closed to `UNVERIFIED` (normalized case-insensitively), producing a planning-only capsule. Default lifetime is 120 minutes; maximum is 24 hours. Elapsed lifetime uses a monotonic clock; the UTC expiry is informational. Expired capsules are removed on subsequent create, read, list or evidence-recording calls, not by a background scheduler. Normal server shutdown and Python `atexit` attempt cleanup; abnormal termination may leave temporary files. Explicit retirement is the normal closeout. Retirement distinguishes removal, an already absent directory, and an unknown capsule. Filesystem cleanup errors surface to the caller and may prevent other tool calls until cleanup succeeds; there is no guarantee of deletion on failure. Use a dedicated server process for a single trusted host context; no multi-user isolation or access authentication is provided. Do not enter credentials or restricted material. The local file is an exported snapshot of the server's in-memory record; manual edits do not update that record. read_capsule returns the canonical in-memory rendering and a local path only if the exported file exists. A missing evidence record means UNKNOWN, not proof that work was never run. No tamper-resistance against other local processes is claimed.
 
 There are no Git writes, shell execution tools, network fetches, deployment tools, persistent registries, global installation hooks, autonomous orchestration or promotion tools in this server. Actual project authority and live Git state must be established externally. Any separately authorized repository commit of a capsule is outside this package.
 

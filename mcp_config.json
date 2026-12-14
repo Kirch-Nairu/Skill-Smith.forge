@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "kirion-skill-smith": {
+      "command": "python",
+      "args": [
+        "${PLUGIN_ROOT}/server.py"
+      ]
+    }
+  }
+}

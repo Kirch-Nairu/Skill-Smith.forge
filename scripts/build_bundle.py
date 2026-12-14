@@ -6,7 +6,8 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = (
-    "plugin.json", "mcp.json", "skills/kirion-skill-smith/SKILL.md",
+    "plugin.json", "mcp.json", "mcp_config.json",
+    "skills/kirion-skill-smith/SKILL.md",
     "server.py", "pyproject.toml", "requirements-qualification.txt",
     "README.md", "PROVENANCE.md", "QUALIFICATION.md",
 )

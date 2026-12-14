@@ -11,7 +11,8 @@ from scripts.build_bundle import ROOT, INVENTORY, build_bundle
 
 
 REQUIRED = {
-    "plugin.json", "mcp.json", "skills/kirion-skill-smith/SKILL.md",
+    "plugin.json", "mcp.json", "mcp_config.json",
+    "skills/kirion-skill-smith/SKILL.md",
     "server.py", "pyproject.toml", "requirements-qualification.txt",
     "README.md", "PROVENANCE.md", "QUALIFICATION.md",
 }
@@ -60,6 +61,32 @@ def resolve_manifest(root):
     return command, args, cwd
 
 
+def resolve_antigravity_manifest(root):
+    """Resolve the Antigravity native plugin stdio config from mcp_config.json."""
+    root = root.resolve()
+    config = json.loads((root / "mcp_config.json").read_text())
+    servers = config["mcpServers"]
+    if set(servers) != {"kirion-skill-smith"}:
+        raise ValueError("Unexpected Antigravity server inventory")
+    entry = servers["kirion-skill-smith"]
+    if entry["command"] != "python":
+        raise ValueError("Unexpected Antigravity interpreter")
+    args = []
+    for value in entry["args"]:
+        if not value.startswith("${PLUGIN_ROOT}/"):
+            raise ValueError("Expected plugin-root-relative path in mcp_config.json")
+        path = (root / value.removeprefix("${PLUGIN_ROOT}/")).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("Path escapes plugin root in mcp_config.json")
+        args.append(str(path))
+    if args != [str(root / "server.py")]:
+        raise ValueError("Unexpected Antigravity packaged entrypoint")
+    command = shutil.which(entry["command"], path=str(Path(sys.executable).parent))
+    if command is None or not Path(command).samefile(sys.executable):
+        raise ValueError("Antigravity manifest python not available in qualification environment")
+    return command, args
+
+
 class PackageInventoryTests(unittest.TestCase):
     def test_portable_inventory_and_resolution(self):
         with tempfile.TemporaryDirectory(prefix="ss-package-") as directory:
@@ -79,3 +106,6 @@ class PackageInventoryTests(unittest.TestCase):
             self.assertEqual(Path(args[0]), root / "server.py")
             self.assertEqual(Path(cwd), root)
             self.assertTrue(Path(args[0]).is_file())
+            ag_command, ag_args = resolve_antigravity_manifest(root)
+            self.assertTrue(Path(ag_command).samefile(sys.executable))
+            self.assertEqual(Path(ag_args[0]), root / "server.py")

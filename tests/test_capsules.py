@@ -99,6 +99,57 @@ class CapsuleTests(unittest.TestCase):
         self.assertIsNone(server.read_capsule(result["capsule_id"])["local_path"])
         self.assertEqual(server.retire_capsule(result["capsule_id"])["directory_removal"], "ALREADY_ABSENT")
 
+    def test_lazy_storage_initialization(self):
+        server.cleanup_storage()
+        self.assertIsNone(server.root)
+        self.assertEqual(server.list_capsules()["capsules"], [])
+        self.assertEqual(server.retire_capsule("nonexistent")["directory_removal"], "UNKNOWN_CAPSULE")
+        self.assertIsNone(server.root)
+        result = create()
+        self.assertIsNotNone(server.root)
+        self.assertTrue(Path(result["local_path"]).is_file())
+
+    def test_unverified_case_normalization(self):
+        result = create(
+            branch=" unverified ",
+            source_sha="Unverified",
+            authority_reference="unverified",
+            task_owner="UNVERIFIED",
+        )
+        cid = result["capsule_id"]
+        mission_record = server.capsules[cid]["mission"]
+        self.assertEqual(mission_record["branch"], "UNVERIFIED")
+        self.assertEqual(mission_record["expected_sha"], "UNVERIFIED")
+        self.assertEqual(mission_record["source_binding"], "UNVERIFIED")
+        self.assertEqual(mission_record["authority_reference"], "UNVERIFIED")
+        self.assertEqual(mission_record["authority_binding"], "UNVERIFIED")
+
+    def test_safe_planning_defaults(self):
+        result = server.create_capsule(
+            task_id="Defaults_01",
+            repository="example/project",
+            objective="Verify fail-closed planning defaults",
+            owned_scope=["docs/guide.md"],
+            allowed_actions=["read assigned document"],
+            forbidden_actions=["write outside assignment"],
+            capability_gap="Missing source-specific workflow",
+            coordination_benefit="Bounded single-mission procedure",
+            sourced_procedure=[
+                server.ProcedureStep(source="guide.md", action="Read the guide"),
+                server.ProcedureStep(source="index.md", action="Reconcile the index"),
+            ],
+            acceptance_requirements=["Recorded reconciliation check"],
+            stop_conditions=["Source revision changes"],
+        )
+        cid = result["capsule_id"]
+        mission_record = server.capsules[cid]["mission"]
+        self.assertEqual(mission_record["branch"], "UNVERIFIED")
+        self.assertEqual(mission_record["expected_sha"], "UNVERIFIED")
+        self.assertEqual(mission_record["source_binding"], "UNVERIFIED")
+        self.assertEqual(mission_record["authority_binding"], "UNVERIFIED")
+        self.assertEqual(mission_record["existing_skills_considered"], [])
+        self.assertEqual(server.capsules[cid]["evidence"], [])
+
 
 class TransportTests(unittest.IsolatedAsyncioTestCase):
     async def test_stdio_tool_contract(self):

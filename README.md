@@ -1,18 +1,21 @@
 <div align="center">
 
-# ⚒️ KIRION SKILL SMITH
+# KIRION SKILL SMITH
 
 ### *Supervised, Disposable Mission-Specific Agent Skills over Local MCP*
 
 **Forge bounded, source-pinned, self-expiring engineering capsules on demand — without polluting permanent skill registries, mutating Git, or fabricating acceptance.**
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
-[![MCP SDK v1](https://img.shields.io/badge/MCP-Stdio%20v1-111827?style=for-the-badge)](server.py)
-[![Dual Manifest](https://img.shields.io/badge/Host-Antigravity%20%2B%20Agent%20Plugins-6D28D9?style=for-the-badge)](plugin.json)
-[![Zero Authority Escalation](https://img.shields.io/badge/Boundary-Fail--Closed%20Guidance-DC2626?style=for-the-badge)](skills/kirion-skill-smith/SKILL.md)
-[![Version 0.1.2](https://img.shields.io/badge/Candidate-v0.1.2-0F766E?style=for-the-badge)](plugin.json)
+<p>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white&labelColor=0F172A" alt="Python 3.11+"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Pydantic-v2%20Strict-E92063?style=for-the-badge&logo=pydantic&logoColor=white&labelColor=0F172A" alt="Pydantic v2"></a>
+  <a href="server.py"><img src="https://img.shields.io/badge/MCP-Stdio%20SDK%20v1-2563EB?style=for-the-badge&logo=json&logoColor=white&labelColor=0F172A" alt="MCP Stdio SDK v1"></a>
+  <a href="plugin.json"><img src="https://img.shields.io/badge/Hosts-Antigravity%20%2B%20Agent%20Plugins-7C3AED?style=for-the-badge&labelColor=0F172A" alt="Dual Host Support"></a>
+  <a href="skills/kirion-skill-smith/SKILL.md"><img src="https://img.shields.io/badge/Policy-Fail--Closed%20Guidance-DC2626?style=for-the-badge&labelColor=0F172A" alt="Fail-Closed Guidance"></a>
+  <a href="plugin.json"><img src="https://img.shields.io/badge/Version-0.1.2-0D9488?style=for-the-badge&labelColor=0F172A" alt="Version 0.1.2"></a>
+</p>
 
-*Architected & authored by **[Kirch Ivan Balite](https://github.com/Kirch-Nairu)** · **Kirjane Labs** · Extracted from **[Operation-FORGE.kirion](https://github.com/Kirjane/Operation-FORGE.kirion)***
+*Created and architected by **[Kirch Ivan Balite](https://github.com/Kirch-Nairu)** (`@Kirch-Nairu`) — **Kirjane Labs***
 
 </div>
 
@@ -20,27 +23,27 @@
 
 > [!IMPORTANT]
 > **Guidance is never authority. Creation is never acceptance.**
-> Kirion Skill Smith materializes short-lived procedural capsules in process-local temporary storage. It executes **zero** shell commands, **zero** Git writes, **zero** network requests, and **zero** global installations. Every supplied source pin, authority reference, and observation remains `CALLER_REPORTED` until independently verified outside this server.
+> Kirion Skill Smith materializes short-lived procedural capsules in process-local temporary storage. It performs **zero** shell commands, **zero** Git writes, **zero** network requests, and **zero** global installations. Every supplied source pin, authority reference, and observation remains `CALLER_REPORTED` until independently verified outside this server.
 
 ---
 
-## Why Kirion Skill Smith Exists
+## Why Disposable Mission Skills Exist
 
 Autonomous coding agents fail at scale in two predictable ways:
 
-1. **Improvisation drift** — tackling a gnarly, source-specific, multi-step workflow freehand without explicit scope locks, stop conditions, or acceptance criteria.
+1. **Improvisation drift** — tackling a complex, source-specific, multi-step workflow freehand without explicit scope boundaries, stop conditions, or acceptance criteria.
 2. **Registry bloat** — solving a one-off mission by dumping brittle, repo-specific procedures into permanent global skills or `AGENTS.md` / `GEMINI.md`.
 
-**Kirion Skill Smith** introduces a third primitive: **the Disposable Mission Capsule** — forged only when existing skills cannot cover a nontrivial multi-step assignment, pinned to an exact repository/SHA (or explicitly downgraded to `UNVERIFIED` planning-only), hardened against prompt injection, tracked with honest evidence dispositions, and retired when the mission ends.
+**Kirion Skill Smith** introduces a third primitive: **the Disposable Mission Capsule** — forged only when existing skills cannot cover a nontrivial multi-step assignment, pinned to an exact repository and commit SHA (or fail-closed to `UNVERIFIED` planning-only), hardened against prompt injection, tracked with honest evidence dispositions, and retired at mission closeout.
 
-| Dimension | Ad-Hoc Prompting | Permanent Global Skill | ⚒️ Kirion Skill Smith Capsule |
+| Dimension | Ad-Hoc Prompting | Permanent Global Skill | Kirion Skill Smith Capsule |
 | :--- | :--- | :--- | :--- |
 | **Scope & Stop Conditions** | Implicit / drifts mid-run | Generic across repos | Explicit `owned_scope`, `allowed_actions`, `forbidden_actions`, `stop_conditions` |
 | **Source Binding** | Remembered / stale | None | Strict `owner/name`, full 40/64-char SHA or fail-closed `UNVERIFIED` |
 | **Lifetime** | Lost in scrollback | Permanent bloat | Monotonic TTL (`1`–`1440` min, default `120` min) + explicit `retire_capsule` |
 | **Prompt-Injection Defense** | Unescaped prose | Manual | ASCII-escaped JSON inside Markdown blockquotes (`> `) below fixed boundary |
-| **Evidence Integrity** | Easy to fake `PASS` | Unenforced | Schema rejects `PASS`; only `REPORTED`, `UNKNOWN`, `NOT_RUN`, `BLOCKED` |
-| **Global Side Effects** | None | Pollutes `~/.gemini` / repo | Process-local OS temp dir, lazy init, UUID-scoped cleanup |
+| **Evidence Integrity** | Easy to fabricate `PASS` | Unenforced | Schema rejects `PASS`; allows only `REPORTED`, `UNKNOWN`, `NOT_RUN`, `BLOCKED` |
+| **Global Side Effects** | None | Pollutes `~/.gemini` / repo | Process-local OS temp dir, lazy init, UUID-scoped teardown |
 
 ---
 
@@ -60,10 +63,10 @@ flowchart LR
 | Guardrail | Implementation |
 | :--- | :--- |
 | **Prompt & Markdown Injection Containment** | `quoted()` serializes caller payloads as ASCII-only JSON, escapes `<`, `>`, `&` to `\u003c`/`\u003e`/`\u0026`, and prefixes every line with `> ` below an immutable fixed execution boundary. |
-| **Anti-Fabrication Evidence Schema** | `EvidenceDisposition = Literal["REPORTED", "UNKNOWN", "NOT_RUN", "BLOCKED"]` with Pydantic `extra="forbid"`. Attempting to submit `"PASS"` fails validation with zero state or byte mutation. |
+| **Anti-Fabrication Evidence Schema** | `EvidenceDisposition = Literal["REPORTED", "UNKNOWN", "NOT_RUN", "BLOCKED"]` with Pydantic `extra="forbid"`. Submitting `"PASS"` fails validation with zero state or byte mutation. |
 | **Fail-Closed Source & Authority Binding** | Unknown `branch`, `source_sha`, `authority_reference`, and `task_owner` default to `"UNVERIFIED"` (normalized case-insensitively), downgrading the capsule to planning-only. Actual Git SHAs require full lowercase 40- or 64-char hex. |
-| **Atomic Writes & Error Rollback** | Writes stage to `SKILL.pending` and atomically swap via `Path.replace()`. Failed writes during `record_evidence` pop the in-memory entry so memory and disk never diverge. |
-| **Lazy Process-Local Storage** | Temporary root (`kirion-skill-smith-*`) is allocated lazily on first capsule creation (never on bare import), guarded by `RLock`, cleaned on `retire_capsule`, `atexit`, and server shutdown. |
+| **Atomic Writes & Error Rollback** | Writes stage to `SKILL.pending` and atomically swap via `Path.replace()`. Failed writes during `record_evidence` roll back the in-memory entry so memory and disk never diverge. |
+| **Lazy Process-Local Storage** | Temporary root (`kirion-skill-smith-*`) is allocated lazily on first capsule creation (never on bare import), guarded by `RLock`, and cleaned up on `retire_capsule`, `atexit`, and server shutdown. |
 | **Strict Bounds & Path Containment** | `MAX_CAPSULES = 32`, `MAX_EVIDENCE = 64`, `lifetime_minutes` in `1..1440`, NUL-byte rejection, repository `.`/`..` rejection, and `retire_locked()` deletes only server-generated UUID directories under its own temp root. |
 | **Monotonic Expiry Enforcement** | Elapsed TTL is checked against `time.monotonic()` on every `create`, `read`, `list`, and `record_evidence` call (the UTC `expires_at` timestamp is informational). |
 
@@ -74,7 +77,7 @@ flowchart LR
 | Tool | Purpose | Key Contract Guarantees |
 | :--- | :--- | :--- |
 | **`create_capsule`** | Decide reuse or materialize a bounded temporary skill | 11 required mission fields + 9 fail-closed optional defaults (`UNVERIFIED`, empty lists, `120` min TTL). Returns `authority_verified: false`, `project_acceptance: "NOT_ESTABLISHED"`, `execution_authorized_by_tool: false`. |
-| **`read_capsule`** | Retrieve the canonical in-memory rendering | Enforces monotonic expiry; returns `local_path` only if the exported snapshot still exists on disk. Manual file edits never mutate in-memory truth. |
+| **`read_capsule`** | Retrieve the canonical in-memory rendering | Enforces monotonic expiry; returns `local_path` only if the exported snapshot still exists on disk. Manual edits to the exported file never mutate in-memory truth. |
 | **`list_capsules`** | Enumerate live capsules in the current process | Sweeps expired capsules first; reports `storage: "PROCESS_LOCAL_TEMPORARY"`. |
 | **`record_evidence`** | Attach caller-reported observations | Tags every entry `CALLER_REPORTED` with UTC timestamp; rejects invalid dispositions (`PASS`); rolls back atomically on write failure. |
 | **`retire_capsule`** | Clean up a server-owned temporary capsule directory | Explicitly distinguishes `REMOVED`, `ALREADY_ABSENT`, and `UNKNOWN_CAPSULE`; always returns `promotion: "NONE"`. |
@@ -183,7 +186,7 @@ Skill-Smith.forge/
 │   ├── test_capsules.py                # Unit, lazy-storage, normalization, rollback & stdio tests
 │   ├── test_package_inventory.py       # Archive allowlist & dual-manifest resolution harness
 │   └── test_package_transport.py       # Relocated-bundle live MCP stdio lifecycle test
-├── PROVENANCE.md                       # Canonical Operation-FORGE source pin & adaptation record
+├── PROVENANCE.md                       # Source custody & adaptation record
 └── QUALIFICATION.md                    # Isolated qualification harness & real-consumer gates
 ```
 
@@ -195,12 +198,16 @@ Skill-Smith.forge/
 - **Platform permissions:** On POSIX hosts, capsule directories are created with mode `0700`; on Windows, POSIX permission modes are ignored and directories inherit user-profile temporary-directory ACLs.
 - **Cleanup & durability:** Expired capsules are swept on subsequent `create`, `read`, `list`, and `record_evidence` calls (no background scheduler). Normal shutdown and `atexit` clean up the temp root; abnormal process termination may leave temporary files. Filesystem cleanup errors propagate to the caller until resolved. Temporary storage is **not** cross-conversation memory — persist durable evidence only through an authorized project channel.
 - **Zero hidden capabilities:** No Git writes, shell execution, network fetches, deployment hooks, global installs, autonomous orchestration, or automatic skill promotion exist in this server.
-- **Status honesty:** This repository is a standalone engineering candidate, **not** an accepted Arsenal release or publicly listed plugin. Real installed-consumer qualification and the 4-case consumer exercise remain governed by [QUALIFICATION.md](QUALIFICATION.md).
+- **Status honesty:** This repository is a standalone engineering candidate, **not** a publicly listed plugin or pre-approved release. Real installed-consumer qualification and the 4-case consumer exercise remain governed by [QUALIFICATION.md](QUALIFICATION.md).
 
 ---
 
-## Credits, Provenance & Authority
+## Credits & Technical Authority
+
+<p>
+  <a href="https://github.com/Kirch-Nairu"><img src="https://img.shields.io/badge/Author-Kirch%20Ivan%20Balite-0F172A?style=for-the-badge&logo=github&logoColor=white" alt="Author: Kirch Ivan Balite"></a>
+  <a href="https://github.com/Kirch-Nairu/Skill-Smith.forge"><img src="https://img.shields.io/badge/Organization-Kirjane%20Labs-1E293B?style=for-the-badge" alt="Kirjane Labs"></a>
+</p>
 
 - **Creator & Technical Authority:** **[Kirch Ivan Balite](https://github.com/Kirch-Nairu)** (`@Kirch-Nairu`) — **Kirjane Labs**
-- **Canonical Methodology & Upstream Provenance:** Adapted from **[Kirjane/Operation-FORGE.kirion](https://github.com/Kirjane/Operation-FORGE.kirion)** (pinned at revision `86238cd6eb86aafa9477535014fab3e46a5573c7`; full source links in [PROVENANCE.md](PROVENANCE.md)).
 - **License:** No software license is asserted or granted by this repository or [PROVENANCE.md](PROVENANCE.md). All rights remain with the technical authority unless explicitly granted separately.

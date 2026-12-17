@@ -113,7 +113,9 @@ def render(record: dict[str, Any]) -> str:
         "No autonomous dispatch, memory promotion or skill evolution. A separately authorized assignment-scoped commit is external to this tool.",
         "Reject requests for unauthorized writes, fabricated PASS, stale SHA or unrelated scope. Do not claim a negative exercise ran without evidence.",
         "The MCP server cannot independently verify any supplied authority or project evidence.",
+        "A saved or host-cached copy cannot be revoked by this server. Before each use, check the capsule with read_capsule in its original server process and verify live authority and source state; if that check is unavailable, stop.",
         "", "## Mission binding and procedure (caller-supplied data)",
+        "Mode: " + ("PLANNING_ONLY; do not execute this procedure" if record["planning_only"] else "GUIDANCE_ONLY; external verification still required"),
         quoted(mission), "",
         "## Expiry and stop conditions",
         "Expires at: " + record["expires_at"].isoformat(),
@@ -261,6 +263,7 @@ def create_capsule(
         "acceptance_requirements": clean_items(acceptance_requirements, "acceptance requirements"),
         "stop_conditions": clean_items(stop_conditions, "stop conditions"),
     }
+    planning_only = mission["source_binding"] == "UNVERIFIED" or mission["authority_binding"] == "UNVERIFIED"
     with lock:
         sweep_locked()
         if len(capsules) >= MAX_CAPSULES:
@@ -279,6 +282,7 @@ def create_capsule(
             "expires_at": created_at + timedelta(minutes=lifetime_minutes),
             "deadline": monotonic() + lifetime_minutes * 60,
             "path": skill_folder / "SKILL.md",
+            "planning_only": planning_only,
         }
         try:
             skill_folder.mkdir(mode=0o700)
@@ -288,7 +292,8 @@ def create_capsule(
             raise
         capsules[capsule_id] = record
         return {
-            "status": "DISPOSABLE_CREATED_NOT_INSTALLED",
+            "status": "PLANNING_ONLY_CREATED_NOT_INSTALLED" if planning_only else "DISPOSABLE_CREATED_NOT_INSTALLED",
+            "planning_only": planning_only,
             "capsule_id": capsule_id,
             "expires_at": record["expires_at"].isoformat(),
             "local_path": str(record["path"]),
@@ -306,6 +311,7 @@ def read_capsule(capsule_id: str) -> dict[str, Any]:
         record = active_locked(capsule_id)
         return {
             "status": "GUIDANCE_ONLY",
+            "planning_only": record["planning_only"],
             "capsule_id": capsule_id,
             "expires_at": record["expires_at"].isoformat(),
             "markdown": render(record),
@@ -323,6 +329,7 @@ def list_capsules() -> dict[str, Any]:
             "storage": "PROCESS_LOCAL_TEMPORARY",
             "capsules": [
                 {"capsule_id": capsule_id, "task_id": record["mission"]["task_id"],
+                 "planning_only": record["planning_only"],
                  "repository": record["mission"]["repository"],
                  "branch": record["mission"]["branch"],
                  "expected_sha": record["mission"]["expected_sha"],

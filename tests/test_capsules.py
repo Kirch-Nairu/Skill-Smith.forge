@@ -53,6 +53,7 @@ class CapsuleTests(unittest.TestCase):
         self.assertEqual(path.read_text(encoding="utf-8"), result["markdown"])
         self.assertFalse(result["authority_verified"])
         self.assertFalse(result["execution_authorized_by_tool"])
+        self.assertFalse(result["planning_only"])
         self.assertEqual(server.list_capsules()["capsules"][0]["capsule_id"], cid)
         self.assertIn("UNKNOWN / NO EVIDENCE", server.read_capsule(cid)["markdown"])
         server.record_evidence(cid, "local observation", "Observed document", "REPORTED")
@@ -73,6 +74,9 @@ class CapsuleTests(unittest.TestCase):
     def test_source_and_authority(self):
         result = create(source_sha="UNVERIFIED", authority_reference="UNVERIFIED")
         self.assertIn("UNVERIFIED", result["markdown"])
+        self.assertTrue(result["planning_only"])
+        self.assertEqual(result["status"], "PLANNING_ONLY_CREATED_NOT_INSTALLED")
+        self.assertIn("PLANNING_ONLY; do not execute", result["markdown"])
         self.assertIn("Stop again on drift", result["markdown"])
         self.assertFalse(result["execution_authorized_by_tool"])
         for sha in ("abcdef", "A" * 40):

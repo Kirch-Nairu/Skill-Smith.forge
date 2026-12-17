@@ -1,7 +1,7 @@
 name: Skill Smith qualification
 on:
   push:
-    branches: [forge/skill-smith, forge/skill-smith-qualification-r1]
+    branches: [main, forge/skill-smith-antigravity-hardening, forge/skill-smith, forge/skill-smith-qualification-r1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
             *) echo "Unsupported candidate hash length"; exit 1 ;;
           esac
           case "$EXPECTED_REF" in
-            refs/heads/forge/skill-smith|refs/heads/forge/skill-smith-qualification-r1) ;;
+            refs/heads/main|refs/heads/forge/skill-smith-antigravity-hardening|refs/heads/forge/skill-smith|refs/heads/forge/skill-smith-qualification-r1) ;;
             *) echo "Unauthorized qualification ref"; exit 1 ;;
           esac
           git init --object-format="$algorithm" .

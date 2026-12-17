@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kirion-skill-smith": {
+      "command": "python",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/launcher.py"]
+    }
+  }
+}

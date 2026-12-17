@@ -3,7 +3,7 @@
     "kirion-skill-smith": {
       "command": "python",
       "args": [
-        "${PLUGIN_ROOT}/server.py"
+        "${PLUGIN_ROOT}/launcher.py"
       ]
     }
   }

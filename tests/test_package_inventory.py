@@ -11,9 +11,9 @@ from scripts.build_bundle import ROOT, INVENTORY, build_bundle
 
 
 REQUIRED = {
-    "plugin.json", "mcp.json", "mcp_config.json",
+    "plugin.json", "mcp.json", "mcp_config.json", ".mcp.json", ".claude-plugin/plugin.json",
     "skills/kirion-skill-smith/SKILL.md",
-    "server.py", "pyproject.toml", "requirements-qualification.txt",
+    "server.py", "launcher.py", "scripts/setup.py", "pyproject.toml", "requirements-qualification.txt", "LICENSE",
     "README.md", "PROVENANCE.md", "QUALIFICATION.md",
 }
 
@@ -52,7 +52,7 @@ def resolve_manifest(root):
         return str(path)
     args = [expand(value) for value in entry["args"]]
     cwd = expand(entry["cwd"])
-    if args != [str(root / "server.py")] or cwd != str(root):
+    if args != [str(root / "launcher.py")] or cwd != str(root):
         raise ValueError("Unexpected packaged entrypoint")
     # Resolve the declared executable in the isolated qualification interpreter's bin directory.
     command = shutil.which(entry["command"], path=str(Path(sys.executable).parent))
@@ -79,7 +79,7 @@ def resolve_antigravity_manifest(root):
         if not path.is_relative_to(root):
             raise ValueError("Path escapes plugin root in mcp_config.json")
         args.append(str(path))
-    if args != [str(root / "server.py")]:
+    if args != [str(root / "launcher.py")]:
         raise ValueError("Unexpected Antigravity packaged entrypoint")
     command = shutil.which(entry["command"], path=str(Path(sys.executable).parent))
     if command is None or not Path(command).samefile(sys.executable):
@@ -95,17 +95,23 @@ class PackageInventoryTests(unittest.TestCase):
             for name in REQUIRED:
                 self.assertEqual((root / name).read_bytes(), (ROOT / name).read_bytes(), name)
             manifest = json.loads((root / "plugin.json").read_text())
+            claude_manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text())
+            claude_mcp = json.loads((root / ".mcp.json").read_text())
             project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
             self.assertEqual(manifest["name"], project["name"])
             self.assertEqual(manifest["version"], project["version"])
+            self.assertEqual(claude_manifest["name"], project["name"])
+            self.assertEqual(claude_manifest["version"], project["version"])
+            self.assertEqual(claude_mcp["mcpServers"]["kirion-skill-smith"]["args"], ["${CLAUDE_PLUGIN_ROOT}/launcher.py"])
+            self.assertIn("MIT License", (root / "LICENSE").read_text())
             self.assertIn("com.openai", manifest["extensions"])
             skill = (root / "skills/kirion-skill-smith/SKILL.md").read_text()
             self.assertTrue(skill.startswith("---\nname: kirion-skill-smith\ndescription: "))
             command, args, cwd = resolve_manifest(root)
             self.assertTrue(Path(command).samefile(sys.executable))
-            self.assertEqual(Path(args[0]), root / "server.py")
+            self.assertEqual(Path(args[0]), root / "launcher.py")
             self.assertEqual(Path(cwd), root)
             self.assertTrue(Path(args[0]).is_file())
             ag_command, ag_args = resolve_antigravity_manifest(root)
             self.assertTrue(Path(ag_command).samefile(sys.executable))
-            self.assertEqual(Path(ag_args[0]), root / "server.py")
+            self.assertEqual(Path(ag_args[0]), root / "launcher.py")

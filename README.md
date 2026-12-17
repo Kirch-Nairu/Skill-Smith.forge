@@ -10,14 +10,43 @@
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white&labelColor=0F172A" alt="Python 3.11+"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Pydantic-v2%20Strict-E92063?style=for-the-badge&logo=pydantic&logoColor=white&labelColor=0F172A" alt="Pydantic v2"></a>
   <a href="server.py"><img src="https://img.shields.io/badge/MCP-Stdio%20SDK%20v1-2563EB?style=for-the-badge&logo=json&logoColor=white&labelColor=0F172A" alt="MCP Stdio SDK v1"></a>
-  <a href="plugin.json"><img src="https://img.shields.io/badge/Hosts-Antigravity%20%2B%20Agent%20Plugins-7C3AED?style=for-the-badge&labelColor=0F172A" alt="Dual Host Support"></a>
+  <a href="plugin.json"><img src="https://img.shields.io/badge/Hosts-Local%20MCP%20%2B%20Agent%20Plugins-7C3AED?style=for-the-badge&labelColor=0F172A" alt="Local MCP and Agent Plugins"></a>
   <a href="skills/kirion-skill-smith/SKILL.md"><img src="https://img.shields.io/badge/Policy-Fail--Closed%20Guidance-DC2626?style=for-the-badge&labelColor=0F172A" alt="Fail-Closed Guidance"></a>
-  <a href="plugin.json"><img src="https://img.shields.io/badge/Version-0.1.2-0D9488?style=for-the-badge&labelColor=0F172A" alt="Version 0.1.2"></a>
+  <a href="plugin.json"><img src="https://img.shields.io/badge/Version-0.2.0-0D9488?style=for-the-badge&labelColor=0F172A" alt="Version 0.2.0"></a>
 </p>
 
 *Created and architected by **[Kirch Ivan Balite](https://github.com/Kirch-Nairu)** (`@Kirch-Nairu`) — **Kirjane Labs***
 
 </div>
+
+---
+
+## Install from a clean checkout
+
+Requires Python 3.11 or newer, Git, and a host capable of running a local MCP server. Clone the public repository and prepare its isolated environment:
+
+```sh
+git clone https://github.com/Kirch-Nairu/Skill-Smith.forge.git
+cd Skill-Smith.forge
+python scripts/setup.py
+```
+
+On systems where Python is named `python3`, use `python3 scripts/setup.py`. Setup creates `.venv` inside this checkout and installs the declared dependencies there. Keep the checkout in place while using the plugin. Run `python launcher.py` only from an MCP client; it speaks MCP over stdio and has no interactive prompt.
+
+| Host | Connect after setup | Verification |
+| :--- | :--- | :--- |
+| Antigravity | Validate and load this prepared local directory; a GitHub URL install needs Python dependencies available to the host's `python` command | `agy plugin validate ./Skill-Smith.forge`, then `agy plugin install ./Skill-Smith.forge`, `agy plugin list`, and inspect the skill and five tools in a fresh session |
+| Codex | Register `launcher.py` as a local stdio MCP server and copy `skills/kirion-skill-smith` into a Codex skill directory; an Agent Plugins package can also be used where local plugin loading is supported | `codex mcp list`, then inspect skill and five tools in a local session |
+| Claude Code | Load this directory as a local Claude Code plugin (`claude --plugin-dir ./Skill-Smith.forge`) | Run `claude plugin validate ./Skill-Smith.forge`, then check skill and MCP tool discovery |
+| Generic MCP client | Configure a stdio server with `command: python` (or `python3`) and `args: ["/absolute/path/to/Skill-Smith.forge/launcher.py"]` | List tools, then create/read/retire a synthetic capsule |
+
+The `python` command in a host configuration must resolve to Python 3.11+. If your host uses a different executable name or path, point it at that executable. The launcher reports missing setup on stderr and emits no non-MCP text on stdout.
+
+For Codex CLI, after setup, register the server with `codex mcp add kirion-skill-smith -- python /absolute/path/to/Skill-Smith.forge/launcher.py` (use `python3` where needed). Copy the skill folder to the target project's `.agents/skills/` directory or your user skill directory. Use the package format only in a Codex surface that supports local plugins.
+
+**First exercise:** Ask the host to use `kirion-skill-smith` for a synthetic, multi-step task in a disposable repository. Confirm it discovers the skill, creates a capsule, reads it, then retires it. A capsule is guidance; it does not grant repository write permission or verify the claims supplied to it.
+
+Actual installed-host qualification remains `NOT_RUN` until recorded in [QUALIFICATION.md](QUALIFICATION.md). The existing CI verifies Python and MCP transport, not agent behavior.
 
 ---
 
@@ -106,9 +135,11 @@ Requires **Python 3.11+** and the declared MCP Python SDK v1 (`mcp>=1.12,<2`, `p
 
 ### 1. Install Dependencies Explicitly
 ```sh
-python -m pip install .
-python -m pip check
+python scripts/setup.py
+.venv/bin/python -m pip check
 ```
+
+On Windows, use `.venv\Scripts\python.exe -m pip check` for the second command. The isolated environment must be available at the plugin's runtime location; if a host copies the plugin into a cache without `.venv`, run setup in that installed copy or configure the same Python executable with dependencies installed there.
 
 ### 2. Connect via Your Host
 
@@ -122,7 +153,7 @@ Shipped directly in this package via [`mcp_config.json`](mcp_config.json):
     "kirion-skill-smith": {
       "command": "python",
       "args": [
-        "${PLUGIN_ROOT}/server.py"
+        "${PLUGIN_ROOT}/launcher.py"
       ]
     }
   }
@@ -142,7 +173,7 @@ Shipped directly in this package via [`mcp.json`](mcp.json):
       "type": "stdio",
       "command": "python",
       "args": [
-        "${PLUGIN_ROOT}/server.py"
+        "${PLUGIN_ROOT}/launcher.py"
       ],
       "cwd": "${PLUGIN_ROOT}"
     }
@@ -154,14 +185,14 @@ Shipped directly in this package via [`mcp.json`](mcp.json):
 <details>
 <summary><strong>Standalone MCP Stdio Client or Portable Markdown</strong></summary>
 
-- **Direct stdio:** Point any MCP client at `python /absolute/path/to/server.py`.
+- **Direct stdio:** Point any MCP client at `python /absolute/path/to/launcher.py` after setup.
 - **Portable Markdown only:** Load [`skills/kirion-skill-smith/SKILL.md`](skills/kirion-skill-smith/SKILL.md) directly — when MCP is unavailable, it degrades cleanly to temporary-storage drafting or an explicitly unsaved textual draft without claiming persistence.
 </details>
 
 ### 3. Run the Local Verification Suite
 ```sh
 python -m unittest discover -s tests -v
-python scripts/build_bundle.py ./skill-smith-private.zip
+python scripts/build_bundle.py ./skill-smith-portable.zip
 ```
 
 ---
@@ -170,23 +201,28 @@ python scripts/build_bundle.py ./skill-smith-private.zip
 
 ```text
 Skill-Smith.forge/
-├── plugin.json                         # Agent Plugins & Antigravity plugin manifest
-├── mcp.json                            # Local stdio MCP manifest (Agent Plugins)
-├── mcp_config.json                     # Local stdio MCP manifest (Antigravity native)
+├── plugin.json                         # Agent Plugins manifest
+├── mcp.json                            # Agent Plugins local stdio config
+├── mcp_config.json                     # Antigravity native stdio config
+├── .claude-plugin/plugin.json          # Claude Code plugin manifest
+├── .mcp.json                           # Claude Code local stdio config
 ├── server.py                           # FastMCP stdio server & capsule lifecycle engine
+├── launcher.py                         # Select isolated Python and start the server
+├── scripts/setup.py                    # Prepare an isolated environment
 ├── pyproject.toml                      # Python 3.11+ package & dependency ranges
 ├── requirements-qualification.txt      # Parent-observed runtime version pins (Ubuntu 3.11/3.13)
 ├── skills/
 │   └── kirion-skill-smith/
 │       └── SKILL.md                    # Portable supervised authoring & refusal procedure
 ├── scripts/
-│   ├── build_bundle.py                 # Deterministic 10-file private source bundle builder
+│   ├── build_bundle.py                 # Deterministic source bundle builder
 │   └── verify_dependencies.py          # Installed distribution check against qualification pins
 ├── tests/
 │   ├── test_capsules.py                # Unit, lazy-storage, normalization, rollback & stdio tests
 │   ├── test_package_inventory.py       # Archive allowlist & dual-manifest resolution harness
 │   └── test_package_transport.py       # Relocated-bundle live MCP stdio lifecycle test
 ├── PROVENANCE.md                       # Source custody & adaptation record
+├── LICENSE                             # MIT terms for this standalone package
 └── QUALIFICATION.md                    # Isolated qualification harness & real-consumer gates
 ```
 
@@ -211,4 +247,4 @@ Skill-Smith.forge/
 </p>
 
 - **Creator & Technical Authority:** **[Kirch Ivan Balite](https://github.com/Kirch-Nairu)** (`@Kirch-Nairu`) — **Kirjane Labs**
-- **License:** No software license is asserted or granted by this repository or [PROVENANCE.md](PROVENANCE.md). All rights remain with the technical authority unless explicitly granted separately.
+- **License:** [MIT](LICENSE) for this standalone package; the proprietary parent Forge is outside this grant.

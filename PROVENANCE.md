@@ -15,4 +15,4 @@ Technical authority: Engineer Kirch Ivan Balite.
 
 This package is a separate authoring candidate, not an approved replacement or promotion into the canonical Arsenal. The original procedural intent is preserved; local MCP lifecycle, structured inputs and temporary storage are newly authored. No unrelated Forge content, project records, credentials or restricted evaluation scenarios are bundled.
 
-No license is asserted or granted by this provenance record.
+This standalone adaptation is licensed under [MIT](LICENSE). That grant applies only to files in this repository; it does not license the canonical Forge or any restricted project material.

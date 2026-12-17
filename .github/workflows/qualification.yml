@@ -59,5 +59,8 @@ jobs:
           python -m unittest discover -s tests -v
           python scripts/build_bundle.py "$RUNNER_TEMP/skill-smith-private.zip"
           sha256sum "$RUNNER_TEMP/skill-smith-private.zip"
+          python scripts/setup.py
+          .venv/bin/python -m pip check
+          .venv/bin/python -c "import mcp, pydantic; print('PUBLIC_SETUP_IMPORT_OK')"
           echo "REAL_CONSUMER=NOT_RUN; no supported installed consumer established"
           echo "FOUR_CASE_CONSUMER_REFUSAL=NOT_RUN; wording checks are not consumer execution"

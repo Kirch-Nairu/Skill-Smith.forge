@@ -1,4 +1,4 @@
-"""Build a private portable source bundle; no installation or publication."""
+"""Build a portable source bundle; no installation or publication."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import argparse
@@ -6,9 +6,9 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = (
-    "plugin.json", "mcp.json", "mcp_config.json",
+    "plugin.json", "mcp.json", "mcp_config.json", ".mcp.json", ".claude-plugin/plugin.json",
     "skills/kirion-skill-smith/SKILL.md",
-    "server.py", "pyproject.toml", "requirements-qualification.txt",
+    "server.py", "launcher.py", "scripts/setup.py", "pyproject.toml", "requirements-qualification.txt", "LICENSE",
     "README.md", "PROVENANCE.md", "QUALIFICATION.md",
 )
 
